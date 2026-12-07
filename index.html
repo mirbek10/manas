@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#1b2a3a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Путь Манаса</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- Игровой холст вставляется сюда -->
+<div id="game"></div>
+
+<!-- HUD -->
+<div id="hud" class="hidden">
+  <div class="hud-left">
+    <div class="bar"><span class="bar-label">❤</span><div class="bar-track"><div id="hpBar" class="bar-fill hp"></div></div></div>
+    <div class="bar"><span class="bar-label">⚡</span><div class="bar-track"><div id="stBar" class="bar-fill st"></div></div></div>
+    <div id="stats"></div>
+  </div>
+  <div class="hud-right">
+    <canvas id="minimap" width="160" height="160"></canvas>
+    <div id="clock"></div>
+  </div>
+  <div id="compass"><div id="compassArrow">➤</div><span id="compassDist"></span></div>
+  <div id="combo"></div>
+  <button id="pauseBtn" class="icon-btn" aria-label="Пауза">⏸</button>
+</div>
+
+<!-- Сенсорное управление -->
+<div id="touch" class="hidden">
+  <div id="stick"><div id="stickKnob"></div></div>
+  <div id="touchBtns">
+    <button id="btnGallop" class="tbtn">🐎<small>Галоп</small></button>
+    <button id="btnShoot" class="tbtn big">🏹<small>Выстрел</small></button>
+  </div>
+</div>
+
+<!-- Всплывающие сообщения -->
+<div id="toasts"></div>
+<div id="floaters"></div>
+<div id="damage"></div>
+
+<!-- Экраны: меню, викторина, пауза, финал -->
+<div id="panel"><div id="card"></div></div>
+
+<div id="loading">Загрузка степи…</div>
+
+<!-- Библиотека: локальная копия (работает офлайн), иначе — с CDN -->
+<script src="lib/three.min.js"></script>
+<script>window.THREE || document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"><\/script>');</script>
+
+<!-- Ядро -->
+<script src="js/config.js"></script>
+<script src="js/data/facts.js"></script>
+<script src="js/core/utils.js"></script>
+<script src="js/core/storage.js"></script>
+<script src="js/core/audio.js"></script>
+<script src="js/core/input.js"></script>
+
+<!-- Мир -->
+<script src="js/world/scene.js"></script>
+<script src="js/world/terrain.js"></script>
+<script src="js/world/sky.js"></script>
+
+<!-- Сущности -->
+<script src="js/entities/rider.js"></script>
+<script src="js/entities/player.js"></script>
+<script src="js/entities/arrows.js"></script>
+<script src="js/entities/targets.js"></script>
+<script src="js/entities/wolves.js"></script>
+<script src="js/entities/relics.js"></script>
+<script src="js/entities/pickups.js"></script>
+<script src="js/entities/particles.js"></script>
+
+<!-- Интерфейс -->
+<script src="js/ui/hud.js"></script>
+<script src="js/ui/screens.js"></script>
+
+<!-- Игра -->
+<script src="js/game.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

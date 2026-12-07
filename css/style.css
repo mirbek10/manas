@@ -1,0 +1,207 @@
+/* ============ Базовое ============ */
+:root {
+  --gold: #e0a526;
+  --gold-dark: #b8860b;
+  --red: #8a3b12;
+  --paper: #fbf6e9;
+  --ink: #2b2118;
+  --glass: rgba(10, 16, 24, .55);
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body {
+  margin: 0; height: 100%; overflow: hidden; background: #000; color: #fff;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  user-select: none; -webkit-user-select: none; touch-action: none;
+  overscroll-behavior: none;
+}
+#game canvas { display: block; position: fixed; inset: 0; }
+.hidden { display: none !important; }
+button { font-family: inherit; }
+
+#loading {
+  position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+  background: #1b2a3a; font-size: 20px; z-index: 50;
+}
+
+/* ============ HUD ============ */
+#hud { position: fixed; inset: 0; pointer-events: none; }
+.hud-left {
+  position: absolute; top: calc(10px + var(--safe-t)); left: calc(10px + var(--safe-l));
+  background: var(--glass); padding: 10px 12px; border-radius: 12px; min-width: 190px;
+  backdrop-filter: blur(4px);
+}
+.bar { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+.bar-label { width: 18px; text-align: center; font-size: 14px; }
+.bar-track { flex: 1; height: 10px; background: rgba(255,255,255,.15); border-radius: 6px; overflow: hidden; }
+.bar-fill { height: 100%; width: 100%; border-radius: 6px; transition: width .15s; }
+.bar-fill.hp { background: linear-gradient(90deg, #c0392b, #e74c3c); }
+.bar-fill.st { background: linear-gradient(90deg, #d4a017, #f7d154); }
+.bar-fill.st.tired { background: #777; }
+#stats { font-size: 14px; line-height: 1.55; }
+#stats b { color: #ffd66b; }
+
+.hud-right {
+  position: absolute; top: calc(10px + var(--safe-t)); right: calc(10px + var(--safe-r));
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+}
+#minimap {
+  width: 140px; height: 140px; border-radius: 50%;
+  border: 3px solid rgba(224,165,38,.85); background: rgba(40,60,30,.6);
+  box-shadow: 0 4px 14px rgba(0,0,0,.4);
+}
+#clock { background: var(--glass); padding: 3px 10px; border-radius: 10px; font-size: 13px; }
+
+#compass {
+  position: absolute; top: calc(12px + var(--safe-t)); left: 50%; transform: translateX(-50%);
+  background: var(--glass); padding: 4px 14px; border-radius: 20px; display: flex; align-items: center; gap: 8px;
+  font-size: 14px;
+}
+#compassArrow { color: #ffc83d; font-size: 20px; transition: transform .1s linear; }
+
+#combo {
+  position: absolute; top: calc(52px + var(--safe-t)); left: 50%; transform: translateX(-50%);
+  font-weight: 800; font-size: 20px; color: #ffd66b; text-shadow: 0 2px 6px #000; opacity: 0; transition: opacity .3s;
+}
+#combo.show { opacity: 1; }
+
+.icon-btn {
+  pointer-events: auto; position: absolute; bottom: calc(12px + var(--safe-b)); right: calc(12px + var(--safe-r));
+  width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--glass); color: #fff; font-size: 18px; cursor: pointer;
+}
+
+/* ============ Сенсорное управление ============ */
+#touch { position: fixed; inset: 0; pointer-events: none; }
+#stick {
+  pointer-events: auto; position: absolute;
+  left: calc(24px + var(--safe-l)); bottom: calc(28px + var(--safe-b));
+  width: 130px; height: 130px; border-radius: 50%;
+  background: rgba(255,255,255,.12); border: 2px solid rgba(255,255,255,.35);
+  touch-action: none;
+}
+#stickKnob {
+  position: absolute; left: 50%; top: 50%; width: 58px; height: 58px; margin: -29px 0 0 -29px;
+  border-radius: 50%; background: rgba(255,255,255,.55); box-shadow: 0 2px 10px rgba(0,0,0,.4);
+}
+#touchBtns {
+  position: absolute; right: calc(22px + var(--safe-r)); bottom: calc(70px + var(--safe-b));
+  display: flex; align-items: flex-end; gap: 14px;
+}
+.tbtn {
+  pointer-events: auto; touch-action: none;
+  width: 72px; height: 72px; border-radius: 50%; border: 2px solid rgba(255,255,255,.45);
+  background: rgba(20,30,40,.5); color: #fff; font-size: 26px; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; line-height: 1;
+}
+.tbtn small { font-size: 10px; margin-top: 3px; opacity: .85; }
+.tbtn.big { width: 92px; height: 92px; font-size: 34px; background: rgba(138,59,18,.6); }
+.tbtn.active { background: rgba(224,165,38,.7); transform: scale(.94); }
+body.touch .icon-btn { bottom: auto; top: calc(200px + var(--safe-t)); right: calc(14px + var(--safe-r)); }
+
+/* ============ Сообщения ============ */
+#toasts {
+  position: fixed; left: 50%; bottom: calc(80px + var(--safe-b)); transform: translateX(-50%);
+  display: flex; flex-direction: column-reverse; align-items: center; gap: 6px; pointer-events: none; width: 90%;
+}
+body.touch #toasts { bottom: auto; top: calc(90px + var(--safe-t)); flex-direction: column; }
+.toast {
+  background: var(--glass); padding: 8px 16px; border-radius: 12px; font-size: 15px; text-align: center;
+  animation: toastIn .25s ease-out, toastOut .4s ease-in 2.6s forwards;
+}
+.toast.gold { border: 1px solid var(--gold); color: #ffe08a; }
+.toast.bad { border: 1px solid #e74c3c; }
+@keyframes toastIn { from { opacity: 0; transform: translateY(10px); } }
+@keyframes toastOut { to { opacity: 0; transform: translateY(-10px); } }
+
+#floaters { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+.floater {
+  position: absolute; font-weight: 800; font-size: 22px; color: #ffd66b; text-shadow: 0 2px 4px #000;
+  transform: translate(-50%, -50%); animation: floatUp 1s ease-out forwards; white-space: nowrap;
+}
+.floater.bad { color: #ff6b5b; }
+@keyframes floatUp { to { opacity: 0; transform: translate(-50%, -160%); } }
+
+#damage {
+  position: fixed; inset: 0; pointer-events: none; opacity: 0; transition: opacity .3s;
+  box-shadow: inset 0 0 120px 30px rgba(200,0,0,.75);
+}
+
+/* ============ Панели / экраны ============ */
+#panel {
+  position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
+  background: rgba(10,20,30,.6); z-index: 20; padding: var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l);
+}
+#panel.show { display: flex; }
+#card {
+  background: var(--paper); color: var(--ink); max-width: 540px; width: 92%;
+  padding: 22px 24px; border-radius: 18px; box-shadow: 0 10px 40px rgba(0,0,0,.45);
+  max-height: 92vh; max-height: 92dvh; overflow: auto; touch-action: pan-y; user-select: text;
+  animation: cardIn .25s ease-out;
+}
+@keyframes cardIn { from { opacity: 0; transform: scale(.95); } }
+#card h1 { margin: 0 0 4px; color: var(--red); font-size: 32px; text-align: center; letter-spacing: .5px; }
+#card h2 { margin: 0 0 8px; color: var(--red); font-size: 22px; }
+#card .sub { text-align: center; color: #6b5a45; margin: 0 0 16px; }
+#card p { margin: 0 0 12px; line-height: 1.5; }
+#card .tag { display: inline-block; font-size: 12px; background: #f0e2c0; color: #7a5a1c; padding: 2px 8px; border-radius: 8px; margin-bottom: 8px; }
+#card .opts button {
+  display: block; width: 100%; margin: 7px 0; padding: 12px 14px; border: 2px solid var(--gold-dark);
+  background: #fff; border-radius: 10px; font-size: 16px; cursor: pointer; text-align: left; color: var(--ink);
+}
+#card .opts button:hover:not(:disabled) { background: #fff4d6; }
+#card .opts button.ok { background: #c8f7c5; border-color: #2e8b57; }
+#card .opts button.bad { background: #f8d0cc; border-color: #b22222; }
+#card .timer { height: 6px; background: #eadfc4; border-radius: 4px; overflow: hidden; margin: 4px 0 10px; }
+#card .timer div { height: 100%; background: var(--gold); width: 100%; }
+
+.btn {
+  display: inline-block; margin: 6px 6px 0 0; padding: 12px 20px; border: 0; border-radius: 10px;
+  background: var(--red); color: #fff; font-size: 16px; cursor: pointer; font-weight: 600;
+}
+.btn.alt { background: #e9dcc0; color: var(--ink); }
+.btn.wide { display: block; width: 100%; margin: 8px 0 0; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; }
+.row .btn { flex: 1; margin: 0; }
+
+.seg { display: flex; gap: 6px; margin: 4px 0 12px; }
+.seg button {
+  flex: 1; padding: 9px 6px; border-radius: 10px; border: 2px solid #d9c9a3; background: #fff; color: var(--ink);
+  font-size: 14px; cursor: pointer;
+}
+.seg button.on { border-color: var(--red); background: #fbe7d6; font-weight: 700; }
+.label { font-size: 13px; color: #6b5a45; margin-top: 6px; }
+
+.keys { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; font-size: 14px; margin-bottom: 12px; }
+.keys kbd { background: #eee3c8; border-radius: 6px; padding: 2px 7px; font-family: inherit; font-weight: 700; white-space: nowrap; }
+
+.stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0 14px; }
+.stats-grid div { background: #f3e9d2; border-radius: 10px; padding: 8px 10px; font-size: 14px; }
+.stats-grid b { display: block; font-size: 20px; color: var(--red); }
+.stars { text-align: center; font-size: 38px; letter-spacing: 6px; margin: 4px 0 8px; }
+.ach { display: flex; gap: 10px; align-items: center; padding: 6px 0; border-bottom: 1px dashed #ddd0b0; font-size: 14px; }
+.ach .ic { font-size: 22px; width: 30px; text-align: center; filter: grayscale(1); opacity: .45; }
+.ach.got .ic { filter: none; opacity: 1; }
+.ach small { color: #7a6a55; display: block; }
+
+/* ============ Адаптив ============ */
+@media (max-width: 640px), (max-height: 500px) {
+  .hud-left { min-width: 150px; padding: 7px 9px; }
+  #stats { font-size: 12px; }
+  #minimap { width: 96px; height: 96px; }
+  #clock { font-size: 11px; }
+  #card { padding: 16px 16px; }
+  #card h1 { font-size: 26px; }
+  #card h2 { font-size: 19px; }
+  #card .opts button { padding: 10px 12px; font-size: 15px; }
+  body.touch .icon-btn { top: calc(140px + var(--safe-t)); }
+}
+@media (max-height: 500px) {
+  #stick { width: 110px; height: 110px; bottom: calc(16px + var(--safe-b)); }
+  #touchBtns { bottom: calc(20px + var(--safe-b)); }
+  .tbtn { width: 60px; height: 60px; }
+  .tbtn.big { width: 78px; height: 78px; }
+  #compass { font-size: 12px; }
+}
