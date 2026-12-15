@@ -97,7 +97,7 @@ G.Terrain = (() => {
     g.rotation.y = Math.atan2(-x, -z); // дверью к центру
     g.traverse(o => { if (o.isMesh && o !== flame) { o.castShadow = true; o.receiveShadow = true; } });
     scene.add(g);
-    colliders.push({ x, z, r: 4.6 });
+    colliders.push({ x, z, r: 4.6, h: 99 });
 
     const fp = new THREE.Vector3();
     fire.getWorldPosition(fp);
@@ -110,13 +110,14 @@ G.Terrain = (() => {
   const busy = camps.map(c => [c.x, c.z]);
   for (let i = 0; i < 80; i++) {
     const [x, z] = U.freeSpot(busy, 14, 310, 20);
+    if (Math.hypot(x, z) < 70) continue; // аил остаётся свободным
     const s = 0.6 + Math.random() * 1.6;
     const r = new THREE.Mesh(new THREE.DodecahedronGeometry(s), rockMat);
     r.position.set(x, U.groundY(x, z) + s * 0.4, z);
     r.rotation.set(Math.random(), Math.random(), Math.random());
     r.castShadow = true;
     scene.add(r);
-    if (s > 1.2) colliders.push({ x, z, r: s * 0.9 });
+    if (s > 0.9) colliders.push({ x, z, r: s * 0.9, h: s });
   }
 
   // ---------- Деревья (тополя и ели) — instanced ----------
@@ -129,7 +130,8 @@ G.Terrain = (() => {
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), p3 = new THREE.Vector3();
   let nPop = 0, nPine = 0;
   for (let i = 0; i < Q.trees; i++) {
-    const [x, z] = U.freeSpot(busy, 12, 320, 20);
+    let [x, z] = U.freeSpot(busy, 12, 320, 20);
+    if (Math.hypot(x, z) < 70) { const k = 75 / Math.max(1, Math.hypot(x, z)); x *= k; z *= k; }
     const y = U.groundY(x, z);
     const s = 0.8 + Math.random() * 0.6;
     p3.set(x, y + s, z); sc.set(s, s, s);
@@ -137,7 +139,7 @@ G.Terrain = (() => {
     const pine = Math.hypot(x, z) > 200 || Math.random() < 0.3;
     if (pine) { p3.set(x, y + 2 * s + 1.6 * s, z); pines.setMatrixAt(nPine++, m4.compose(p3, q, sc)); }
     else      { p3.set(x, y + 2 * s + 2 * s, z);   crowns.setMatrixAt(nPop++, m4.compose(p3, q, sc)); }
-    colliders.push({ x, z, r: 0.7 });
+    colliders.push({ x, z, r: 0.7, h: 99 });
   }
   crowns.count = nPop; pines.count = nPine;
   [trunks, crowns, pines].forEach(m => { m.castShadow = true; scene.add(m); });
@@ -159,8 +161,9 @@ G.Terrain = (() => {
   scene.add(grass);
 
   // ---------- Мягкое выталкивание из препятствий ----------
-  function collide(obj, radius) {
+  function collide(obj, radius, jump = 0) {
     for (const c of colliders) {
+      if (jump > c.h * 0.6) continue; // перепрыгнули
       const dx = obj.x - c.x, dz = obj.z - c.z;
       const d = Math.hypot(dx, dz), min = c.r + radius;
       if (d < min && d > 0.0001) {
@@ -178,5 +181,5 @@ G.Terrain = (() => {
     }
   }
 
-  return { colliders, camps, collide, update };
+  return { colliders, camps, collide, update, makeCamp };
 })();

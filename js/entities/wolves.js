@@ -49,7 +49,7 @@ G.Wolves = (() => {
   }
 
   function nearCamp(x, z, extra = 0) {
-    return G.Terrain.camps.some(c => Math.hypot(c.x - x, c.z - z) < 16 + extra);
+    return Math.hypot(x, z) < 40 + extra || G.Terrain.camps.some(c => Math.hypot(c.x - x, c.z - z) < 16 + extra);
   }
 
   function spawn(px, pz, leader = false) {
@@ -139,7 +139,7 @@ G.Wolves = (() => {
 
       // Укус
       w.biteCd = Math.max(0, w.biteCd - dt);
-      if (d < (w.leader ? 3.6 : 2.9) && w.biteCd <= 0 && !playerSafe) {
+      if (d < (w.leader ? 3.6 : 2.9) && w.biteCd <= 0 && !playerSafe && s.jy < 1.2) {
         w.biteCd = 1.2;
         const dmg = C.damage * diff.dmgMul * (w.leader ? 1.6 : 1);
         G.Game.onPlayerBitten(dmg);

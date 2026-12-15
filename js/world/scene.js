@@ -6,7 +6,7 @@ G.World = (() => {
 
   const renderer = new THREE.WebGLRenderer({ antialias: !G.isMobile, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio, Q.pixelRatio));
-  renderer.setSize(innerWidth, innerHeight);
+  renderer.setSize(G.view.w, G.view.h);
   renderer.shadowMap.enabled = Q.shadows;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   document.getElementById('game').appendChild(renderer.domElement);
@@ -15,7 +15,7 @@ G.World = (() => {
   scene.background = new THREE.Color(0xbfe3ff);
   scene.fog = new THREE.Fog(0xbfe3ff, 110, 420);
 
-  const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.1, 1000);
+  const camera = new THREE.PerspectiveCamera(62, G.view.w / G.view.h, 0.1, 1000);
   camera.position.set(0, 10, 60);
 
   const hemi = new THREE.HemisphereLight(0xffffff, 0x6b8e3d, 0.75);
@@ -28,15 +28,13 @@ G.World = (() => {
   scene.add(hemi, sun, sun.target);
 
   function resize() {
-    camera.aspect = innerWidth / innerHeight;
-    // В портретной ориентации немного шире угол обзора
+    camera.aspect = G.view.w / G.view.h;
+    // В узком окне немного шире угол обзора
     camera.fov = camera.aspect < 1 ? 75 : 62;
     camera.updateProjectionMatrix();
-    renderer.setSize(innerWidth, innerHeight);
+    renderer.setSize(G.view.w, G.view.h);
   }
-  addEventListener('resize', resize);
-  addEventListener('orientationchange', () => setTimeout(resize, 200));
-  resize();
+  G.view.onChange(resize);
 
   return { renderer, scene, camera, hemi, sun };
 })();

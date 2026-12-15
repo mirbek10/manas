@@ -8,12 +8,16 @@ G.Input = (() => {
     turn: 0, throttle: 0,          // клавиатура (танковое управление)
     stick: { x: 0, y: 0, active: false }, // джойстик (направление относительно камеры)
     gallop: false, shoot: false,
+    jump: false, interact: false,  // одиночные нажатия
   };
+  let jumpHit = false, talkHit = false;
   const handlers = { pause: null };
 
   // ---------- Клавиатура ----------
   addEventListener('keydown', e => {
     keys[e.code] = true;
+    if (!e.repeat && e.code === 'Space') jumpHit = true;
+    if (!e.repeat && (e.code === 'KeyE' || e.code === 'Enter')) talkHit = true;
     if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
     if ((e.code === 'Escape' || e.code === 'KeyP') && handlers.pause) handlers.pause();
     G.Audio.unlock();
@@ -37,7 +41,7 @@ G.Input = (() => {
     const r = stickEl.getBoundingClientRect();
     const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
     const max = r.width / 2;
-    let dx = e.clientX - cx, dy = e.clientY - cy;
+    let [dx, dy] = G.view.toLocal(e.clientX - cx, e.clientY - cy);
     const len = Math.hypot(dx, dy);
     if (len > max) { dx *= max / len; dy *= max / len; }
     knob.style.transform = `translate(${dx}px, ${dy}px)`;
@@ -77,6 +81,9 @@ G.Input = (() => {
   bindHold('btnShoot', 'shoot');
   bindHold('btnGallop', 'gallop');
 
+  document.getElementById('btnJump').addEventListener('pointerdown', e => { e.preventDefault(); G.Audio.unlock(); jumpHit = true; });
+  document.getElementById('talkBtn').addEventListener('click', () => { talkHit = true; });
+
   // Запрет масштабирования двойным тапом / жестами (iOS)
   document.addEventListener('gesturestart', e => e.preventDefault());
   document.addEventListener('dblclick', e => e.preventDefault());
@@ -86,13 +93,17 @@ G.Input = (() => {
     state.turn = ((keys.ArrowLeft || keys.KeyA) ? 1 : 0) - ((keys.ArrowRight || keys.KeyD) ? 1 : 0);
     state.throttle = ((keys.ArrowUp || keys.KeyW) ? 1 : 0) - ((keys.ArrowDown || keys.KeyS) ? 1 : 0);
     state.gallop = !!(keys.ShiftLeft || keys.ShiftRight || state.gallopTouch);
-    state.shoot = !!(keys.Space || keys.KeyF || mouseShoot || state.shootTouch);
+    state.shoot = !!(keys.KeyF || mouseShoot || state.shootTouch);
+    state.jump = jumpHit;
+    state.interact = talkHit;
+    jumpHit = talkHit = false;
     return state;
   }
 
   function reset() {
     for (const k in keys) keys[k] = false;
     mouseShoot = false;
+    jumpHit = talkHit = false;
     state.shootTouch = state.gallopTouch = false;
     releaseStick();
   }

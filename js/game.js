@@ -15,7 +15,7 @@ G.Game = (() => {
   };
 
   function freshStats() {
-    return { wolves: 0, targets: 0, bullseyes: 0, correct: 0, questions: 0, time: 0 };
+    return { wolves: 0, targets: 0, bullseyes: 0, correct: 0, questions: 0, time: 0, hurdles: 0 };
   }
 
   // ---------- Запуск / перезапуск ----------
@@ -28,6 +28,9 @@ G.Game = (() => {
     G.Sky.reset();
     G.Input.reset();
     Player.reset();
+    G.Quests.reset();
+    G.Animals.reset();
+    G.Village.reset();
     G.Arrows.clear();
     G.Wolves.clear();
     G.Targets.reset();
@@ -100,10 +103,43 @@ G.Game = (() => {
 
   function toast(t, k) { HUD.toast(t, k); }
 
+  // ---------- Жители и задания ----------
+  function openDialog(person) {
+    g.state = 'dialog';
+    G.Input.reset();
+    HUD.setTalk(null);
+    Audio.play('talk');
+    Screens.dialog(person.name, G.Quests.talk(person), () => { g.state = 'play'; });
+  }
+
+  function onQuestDone(q, person, all) {
+    addScore(q.points, null);
+    Audio.play('correct');
+    toast(`✅ Задание выполнено: ${q.title} (+${q.points})`, 'gold');
+    if (q.id === 'sheep') unlock('shepherd');
+    if (all) unlock('friend');
+  }
+
+  function onSheepHome(pos) {
+    Audio.play('sheep');
+    addScore(15, pos);
+    G.Quests.progress('sheep');
+  }
+
+  function onHurdle() {
+    g.stats.hurdles++;
+    bumpCombo();
+    const s = Player.s;
+    addScore(5 * g.combo, new THREE.Vector3(s.x, s.y + 4.5, s.z));
+    G.Quests.progress('hurdles');
+    if (g.stats.hurdles === 10) unlock('jumper');
+  }
+
   // ---------- События из сущностей ----------
   function onTargetHit(ring, moving, pos) {
     bumpCombo();
     g.stats.targets++;
+    G.Quests.progress('targets');
     let pts = [10, 20, 30][ring - 1];
     if (moving) pts = Math.round(pts * 1.5);
     if (ring === 3) {
@@ -124,6 +160,7 @@ G.Game = (() => {
     Audio.play('wolfDie');
     bumpCombo();
     g.stats.wolves++;
+    G.Quests.progress('wolves');
     addScore((w.leader ? 100 : 25) * g.combo, pos);
     if (w.leader) { unlock('leader'); toast('👑 Вожак стаи повержен!', 'gold'); }
     if (g.stats.wolves === 10) unlock('hunter');
@@ -175,6 +212,14 @@ G.Game = (() => {
     g.time += dt;
 
     Player.update(dt, inp);
+    if (G.Village.checkHurdle(s)) onHurdle();
+
+    // Жители и скот
+    G.Animals.update(dt, s);
+    G.People.update(dt, s);
+    const person = G.People.near(s.x, s.z);
+    HUD.setTalk(person && person.name);
+    if (person && inp.interact) { openDialog(person); return; }
 
     // Выстрел
     if (inp.shoot) {
@@ -188,24 +233,24 @@ G.Game = (() => {
 
     // Стоянка у юрты
     const wasInCamp = g.inCamp;
-    g.inCamp = G.Terrain.camps.some(c => Math.hypot(c.x - s.x, c.z - s.z) < CAMP_R);
+    g.inCamp = G.Village.contains(s.x, s.z) || G.Terrain.camps.some(c => Math.hypot(c.x - s.x, c.z - s.z) < CAMP_R);
     if (g.inCamp) {
-      if (!wasInCamp && (s.hp < G.CONFIG.player.maxHp || s.arrows < G.CONFIG.player.maxArrows)) {
+      if (!wasInCamp && (s.hp < G.CONFIG.player.maxHp || s.arrows < s.maxArrows)) {
         toast('🏕 Стоянка: отдых и новые стрелы', 'gold'); Audio.play('heal');
       }
       Player.heal(10 * dt);
       g.campTick -= dt;
-      if (g.campTick <= 0 && s.arrows < G.CONFIG.player.maxArrows) { s.arrows++; g.campTick = 0.35; }
+      if (g.campTick <= 0 && s.arrows < s.maxArrows) { s.arrows++; g.campTick = 0.35; }
     }
 
     // Предметы
     for (const type of G.Pickups.update(dt, t, s.x, s.z)) {
       const pos = new THREE.Vector3(s.x, s.y + 3, s.z);
       if (type === 'arrows') {
-        s.arrows = Math.min(G.CONFIG.player.maxArrows + 10, s.arrows + 8);
+        s.arrows = Math.min(s.maxArrows + 10, s.arrows + 8);
         HUD.floater('+8 🏹', pos); Audio.play('pickup');
       } else {
-        Player.heal(35); s.stamina = G.CONFIG.player.maxStamina;
+        Player.heal(35); s.stamina = s.maxStamina;
         HUD.floater('+35 ❤', pos); Audio.play('heal');
       }
     }
@@ -254,6 +299,8 @@ G.Game = (() => {
       camera.lookAt(0, 3, 0);
       G.Targets.update(dt, t, camera.position.x, camera.position.z);
       G.Relics.update(dt, t, 9999, 9999);
+      G.Animals.update(dt, null);
+      G.People.update(dt, null);
     }
 
     if (g.state !== 'paused') {
@@ -261,7 +308,7 @@ G.Game = (() => {
       G.Terrain.update(t);
       G.Particles.update(dt);
     }
-    if (g.state === 'play' || g.state === 'quiz') HUD.update(g);
+    if (g.state === 'play' || g.state === 'quiz' || g.state === 'dialog') HUD.update(g);
     renderer.render(scene, camera);
   }
 
@@ -276,9 +323,10 @@ G.Game = (() => {
   return {
     get inCamp() { return g.inCamp; },
     get state() { return g.state; },
-    toast, onTargetHit, onWolfHit, onPlayerBitten,
+    toast, onTargetHit, onWolfHit, onPlayerBitten, onQuestDone, onSheepHome,
     run() {
       Player.reset();
+      G.Animals.reset();
       toMenu();
       renderer.setAnimationLoop(loop);
     },

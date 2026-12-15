@@ -1,0 +1,9 @@
+{
+  "name": "Путь Манаса",
+  "short_name": "Манас",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#1b2a3a",
+  "theme_color": "#1b2a3a"
+}

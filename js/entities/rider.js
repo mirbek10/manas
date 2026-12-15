@@ -63,6 +63,7 @@ G.Rider = (() => {
     g.add(rider);
 
     g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+    g.rotation.order = 'YXZ';
     scene.add(g);
 
     let hurtT = 0;
@@ -71,7 +72,7 @@ G.Rider = (() => {
     return {
       group: g, rider, bow,
       /** t — пройденный путь, speed — текущая скорость */
-      animate(t, speed, dt) {
+      animate(t, speed, dt, air = 0, vy = 0) {
         const amp = Math.min(0.75, Math.abs(speed) * 0.045);
         const ph = t * 1.05;
         const s = Math.sin(ph) * amp;
@@ -80,6 +81,12 @@ G.Rider = (() => {
         rider.position.y = 2.5 + Math.abs(Math.sin(ph)) * 0.08 * Math.min(1, Math.abs(speed) / 10);
         body.rotation.x = Math.sin(ph * 2) * amp * 0.05;
         tail.rotation.x = Math.PI * 0.7 - Math.min(0.5, Math.abs(speed) * 0.025);
+        // В прыжке ноги поджаты, корпус наклоняется
+        if (air > 0) {
+          legs[0].rotation.x = legs[1].rotation.x = -1;
+          legs[2].rotation.x = legs[3].rotation.x = 1;
+        }
+        g.rotation.x = air > 0 ? -vy * 0.028 : 0;
         // Мигание при уроне
         if (hurtT > 0) {
           hurtT -= dt;

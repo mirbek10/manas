@@ -10,6 +10,8 @@ G.HUD = (() => {
   const map = $('minimap'), mctx = map.getContext('2d');
   const MAP_RANGE = 130;
   const v3 = new THREE.Vector3();
+  const questsEl = $('quests'), talkBtn = $('talkBtn');
+  let questsHtml = '';
 
   function show(on) {
     root.classList.toggle('hidden', !on);
@@ -19,7 +21,10 @@ G.HUD = (() => {
   function update(game) {
     const s = G.Player.s, P = G.CONFIG.player;
     hpBar.style.width = (s.hp / P.maxHp * 100) + '%';
-    stBar.style.width = (s.stamina / P.maxStamina * 100) + '%';
+    stBar.style.width = (s.stamina / s.maxStamina * 100) + '%';
+
+    const html = G.Quests.tracker().map(q => `<div class="${q.ready ? 'ready' : ''}">${q.text}</div>`).join('');
+    if (html !== questsHtml) { questsHtml = html; questsEl.innerHTML = html; }
     stBar.classList.toggle('tired', s.tired);
     stats.innerHTML =
       `Счёт: <b>${game.score}</b><br>` +
@@ -81,6 +86,11 @@ G.HUD = (() => {
     G.Terrain.camps.forEach(c => dot(c.x, c.z, 5, '#ff8a3d', true));
     G.Wolves.list.forEach(wf => !wf.dying && dot(wf.x, wf.z, wf.leader ? 5 : 3.5, '#ff3b3b'));
     G.Relics.list.forEach(r => !r.taken && dot(r.x, r.z, 4.5, '#ffd84a', true));
+    G.People.list.forEach(p => {
+      const m = G.Quests.marker(p.id);
+      dot(p.px, p.pz, m ? 4.5 : 2.5, m === '?' ? '#c77dff' : m ? '#ff6ad5' : '#d8c8ff', m === '?');
+    });
+    G.Animals.lost().forEach(a => dot(a.x, a.z, 4, '#5ad8ff', true));
     mctx.restore();
 
     // игрок — стрелка в центре
@@ -101,7 +111,7 @@ G.HUD = (() => {
   function floater(text, worldPos, bad = false) {
     v3.copy(worldPos).project(G.World.camera);
     if (v3.z > 1) return;
-    const x = (v3.x * 0.5 + 0.5) * innerWidth, y = (-v3.y * 0.5 + 0.5) * innerHeight;
+    const x = (v3.x * 0.5 + 0.5) * G.view.w, y = (-v3.y * 0.5 + 0.5) * G.view.h;
     const f = U.el('div', { className: 'floater' + (bad ? ' bad' : ''), textContent: text }, floaters);
     f.style.left = x + 'px'; f.style.top = y + 'px';
     setTimeout(() => f.remove(), 1000);
@@ -114,5 +124,14 @@ G.HUD = (() => {
     dmgTimer = setTimeout(() => { dmgEl.style.opacity = 0; }, 250);
   }
 
-  return { show, update, toast, floater, damageFlash };
+  /** Кнопка «Поговорить», когда рядом житель */
+  function setTalk(name) {
+    talkBtn.classList.toggle('hidden', !name);
+    if (name) {
+      const text = `💬 ${name}` + (G.isTouch ? '' : ' — E');
+      if (talkBtn.textContent !== text) talkBtn.textContent = text;
+    }
+  }
+
+  return { show, update, toast, floater, damageFlash, setTalk };
 })();

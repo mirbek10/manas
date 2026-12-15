@@ -21,6 +21,9 @@ G.CONFIG = {
     staminaDrain: 28,   // в секунду при галопе
     staminaRegen: 16,
     maxArrows: 20,
+    jumpSpeed: 11,
+    gravity: 27,
+    jumpCost: 10,
     fireDelay: 0.38,
     arrowSpeed: 48,
   },

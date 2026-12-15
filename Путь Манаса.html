@@ -8,8 +8,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Путь Манаса</title>
 <link rel="stylesheet" href="css/style.css">
+<link rel="manifest" href="manifest.webmanifest">
 </head>
 <body>
+<div id="app">
 
 <!-- Игровой холст вставляется сюда -->
 <div id="game"></div>
@@ -20,6 +22,7 @@
     <div class="bar"><span class="bar-label">❤</span><div class="bar-track"><div id="hpBar" class="bar-fill hp"></div></div></div>
     <div class="bar"><span class="bar-label">⚡</span><div class="bar-track"><div id="stBar" class="bar-fill st"></div></div></div>
     <div id="stats"></div>
+    <div id="quests"></div>
   </div>
   <div class="hud-right">
     <canvas id="minimap" width="160" height="160"></canvas>
@@ -27,6 +30,7 @@
   </div>
   <div id="compass"><div id="compassArrow">➤</div><span id="compassDist"></span></div>
   <div id="combo"></div>
+  <button id="talkBtn" class="hidden"></button>
   <button id="pauseBtn" class="icon-btn" aria-label="Пауза">⏸</button>
 </div>
 
@@ -35,6 +39,7 @@
   <div id="stick"><div id="stickKnob"></div></div>
   <div id="touchBtns">
     <button id="btnGallop" class="tbtn">🐎<small>Галоп</small></button>
+    <button id="btnJump" class="tbtn">⤴<small>Прыжок</small></button>
     <button id="btnShoot" class="tbtn big">🏹<small>Выстрел</small></button>
   </div>
 </div>
@@ -48,6 +53,7 @@
 <div id="panel"><div id="card"></div></div>
 
 <div id="loading">Загрузка степи…</div>
+</div>
 
 <!-- Библиотека: локальная копия (работает офлайн), иначе — с CDN -->
 <script src="lib/three.min.js"></script>
@@ -59,12 +65,14 @@
 <script src="js/core/utils.js"></script>
 <script src="js/core/storage.js"></script>
 <script src="js/core/audio.js"></script>
+<script src="js/core/viewport.js"></script>
 <script src="js/core/input.js"></script>
 
 <!-- Мир -->
 <script src="js/world/scene.js"></script>
 <script src="js/world/terrain.js"></script>
 <script src="js/world/sky.js"></script>
+<script src="js/world/village.js"></script>
 
 <!-- Сущности -->
 <script src="js/entities/rider.js"></script>
@@ -75,6 +83,9 @@
 <script src="js/entities/relics.js"></script>
 <script src="js/entities/pickups.js"></script>
 <script src="js/entities/particles.js"></script>
+<script src="js/entities/animals.js"></script>
+<script src="js/entities/people.js"></script>
+<script src="js/entities/quests.js"></script>
 
 <!-- Интерфейс -->
 <script src="js/ui/hud.js"></script>

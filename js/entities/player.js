@@ -10,15 +10,17 @@ G.Player = (() => {
     x: 0, z: 0, y: 0, heading: Math.PI, speed: 0, dist: 0,
     hp: P.maxHp, stamina: P.maxStamina, tired: false,
     arrows: P.maxArrows, fireCd: 0, invuln: 0, hoofT: 0,
+    jy: 0, vy: 0, maxArrows: P.maxArrows, maxStamina: P.maxStamina,
   };
   let camYaw = Math.PI;
   const camPos = new THREE.Vector3();
 
   function reset() {
     Object.assign(s, {
-      x: 0, z: 22, heading: 0, speed: 0, dist: 0,
+      x: 0, z: 30, heading: Math.PI, speed: 0, dist: 0,
       hp: P.maxHp, stamina: P.maxStamina, tired: false,
       arrows: P.maxArrows, fireCd: 0, invuln: 0,
+      jy: 0, vy: 0, maxArrows: P.maxArrows, maxStamina: P.maxStamina,
     });
     camYaw = s.heading;
     s.y = U.groundY(s.x, s.z);
@@ -45,7 +47,7 @@ G.Player = (() => {
       s.stamina -= P.staminaDrain * dt;
       if (s.stamina <= 0) { s.stamina = 0; s.tired = true; }
     } else {
-      s.stamina = Math.min(P.maxStamina, s.stamina + P.staminaRegen * dt);
+      s.stamina = Math.min(s.maxStamina, s.stamina + P.staminaRegen * dt);
       if (s.tired && s.stamina > 30) s.tired = false;
     }
     const mul = wantsGallop ? P.gallopMul : 1;
@@ -55,10 +57,26 @@ G.Player = (() => {
     s.x += Math.sin(s.heading) * s.speed * dt;
     s.z += Math.cos(s.heading) * s.speed * dt;
 
+    // --- Прыжок ---
+    if (inp.jump && s.jy === 0 && s.stamina >= P.jumpCost) {
+      s.vy = P.jumpSpeed;
+      s.stamina -= P.jumpCost;
+      G.Audio.play('jump');
+    }
+    if (s.vy !== 0 || s.jy > 0) {
+      s.vy -= P.gravity * dt;
+      s.jy += s.vy * dt;
+      if (s.jy <= 0) {
+        s.jy = 0; s.vy = 0;
+        G.Audio.play('hoof');
+        for (let i = 0; i < 8; i++) G.Particles.dust(s.x, G.U.groundY(s.x, s.z), s.z);
+      }
+    }
+
     // Граница мира — круглая
     const r = Math.hypot(s.x, s.z);
     if (r > W.limit) { s.x *= W.limit / r; s.z *= W.limit / r; }
-    G.Terrain.collide(s, 1.4);
+    G.Terrain.collide(s, 1.4, s.jy);
 
     s.y = U.groundY(s.x, s.z);
     s.dist += Math.abs(s.speed) * dt;
@@ -66,15 +84,15 @@ G.Player = (() => {
     s.invuln = Math.max(0, s.invuln - dt);
 
     // Стук копыт
-    if (Math.abs(s.speed) > 2) {
+    if (Math.abs(s.speed) > 2 && s.jy === 0) {
       s.hoofT -= dt * Math.abs(s.speed) * 0.25;
       if (s.hoofT <= 0) { s.hoofT = 1; G.Audio.play('hoof'); }
     }
 
     // --- Модель ---
-    model.group.position.set(s.x, s.y, s.z);
+    model.group.position.set(s.x, s.y + s.jy, s.z);
     model.group.rotation.y = s.heading;
-    model.animate(s.dist, s.speed, dt);
+    model.animate(s.dist, s.speed, dt, s.jy, s.vy);
   }
 
   function updateCamera(dt) {

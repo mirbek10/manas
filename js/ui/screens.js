@@ -16,11 +16,23 @@ G.Screens = (() => {
     { id: 'leader',  ic: '👑', name: 'Гроза стаи',     desc: 'Победить вожака стаи' },
     { id: 'night',   ic: '🌙', name: 'Ночной дозор',   desc: 'Пережить ночь в степи' },
     { id: 'batyr',   ic: '⚔', name: 'Батыр',          desc: 'Пройти игру на уровне «Батыр»' },
+    { id: 'shepherd', ic: '🐑', name: 'Чабан',         desc: 'Вернуть отбившихся овец' },
+    { id: 'jumper',  ic: '🏇', name: 'Крылатый конь',  desc: 'Перепрыгнуть 10 барьеров за игру' },
+    { id: 'friend',  ic: '🤝', name: 'Друг аила',      desc: 'Выполнить все задания жителей' },
   ];
 
   function open() { panel.classList.add('show'); card.replaceChildren(); card.scrollTop = 0; }
   function close() { panel.classList.remove('show'); clearInterval(quizTimer); }
   const isOpen = () => panel.classList.contains('show');
+
+  /** Полный экран и горизонтальная ориентация (где браузер это умеет) */
+  function fullscreenLandscape() {
+    const root = document.documentElement;
+    if (!root.requestFullscreen || document.fullscreenElement) return;
+    root.requestFullscreen().then(() => {
+      if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {});
+    }).catch(() => {});
+  }
 
   function button(text, onClick, cls = 'btn', parent = card) {
     const b = el('button', { className: cls, textContent: text }, parent);
@@ -49,7 +61,10 @@ G.Screens = (() => {
       };
     }
 
-    button('▶  Начать путь', () => onStart(cur), 'btn wide');
+    button('▶  Начать путь', () => {
+      if (G.isMobile) fullscreenLandscape();
+      onStart(cur);
+    }, 'btn wide');
     const row = el('div', { className: 'row', style: 'margin-top:8px' }, card);
     button('Как играть', () => help(() => menu({ onStart })), 'btn alt', row);
     button('Достижения', () => achievements(() => menu({ onStart })), 'btn alt', row);
@@ -62,9 +77,7 @@ G.Screens = (() => {
 
   function toggleFullscreen() {
     if (document.fullscreenElement) document.exitFullscreen();
-    else document.documentElement.requestFullscreen().then(() => {
-      if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {});
-    }).catch(() => {});
+    else fullscreenLandscape();
   }
 
   // ---------- Правила ----------
@@ -73,11 +86,12 @@ G.Screens = (() => {
     el('h2', { textContent: 'Как играть' }, card);
     el('p', { textContent: 'Найди все золотые реликвии — к ближайшей ведёт стрелка вверху экрана. У каждой реликвии — факт о культуре и истории кыргызов и вопрос. Верные ответы подряд дают бонус.' }, card);
     el('p', { textContent: 'Стреляй по мишеням и волкам: лук сам доводит прицел до цели перед тобой, но на скаку и издалека точность ниже. Ночью волков больше, и выходит вожак стаи.' }, card);
+    el('p', { textContent: 'В аиле живут люди: значок «!» — есть задание, «?» — тебя ждут. Заборы, барьеры, небольшие камни и даже укусы волков можно перепрыгнуть.' }, card);
     el('p', { textContent: 'У юрт с костром — безопасная стоянка: волки не подходят, здоровье восстанавливается, а колчан пополняется. В степи лежат колчаны со стрелами и чаши кымыза.' }, card);
     const keys = el('div', { className: 'keys' }, card);
     const rows = G.isTouch
-      ? [['Джойстик слева', 'ехать в нужную сторону'], ['🏹', 'выстрел (держи — стреляет очередью)'], ['🐎', 'галоп, тратит выносливость'], ['⏸', 'пауза']]
-      : [['W A S D / стрелки', 'ехать и поворачивать'], ['Shift', 'галоп, тратит выносливость'], ['Пробел / F / клик', 'выстрел'], ['Esc / P', 'пауза']];
+      ? [['Джойстик слева', 'ехать в нужную сторону'], ['🏹', 'выстрел (держи — стреляет очередью)'], ['🐎', 'галоп, тратит выносливость'], ['⤴', 'прыжок'], ['💬', 'поговорить с жителем'], ['⏸', 'пауза']]
+      : [['W A S D / стрелки', 'ехать и поворачивать'], ['Shift', 'галоп, тратит выносливость'], ['Пробел', 'прыжок'], ['F / клик', 'выстрел'], ['E / Enter', 'поговорить с жителем'], ['Esc / P', 'пауза']];
     rows.forEach(([k, d]) => { el('kbd', { textContent: k }, keys); el('span', { textContent: d }, keys); });
     button('Назад', back, 'btn wide');
   }
@@ -144,6 +158,16 @@ G.Screens = (() => {
     }, 100);
   }
 
+  // ---------- Разговор с жителем ----------
+  function dialog(name, spec, onClose) {
+    open();
+    el('div', { className: 'tag', textContent: 'Житель' }, card);
+    el('h2', { textContent: name }, card);
+    el('p', { textContent: spec.text, style: 'white-space:pre-line' }, card);
+    const row = el('div', { className: 'row' }, card);
+    spec.actions.forEach(a => button(a.label, () => { close(); if (a.fn) a.fn(); onClose(); }, a.main ? 'btn' : 'btn alt', row));
+  }
+
   // ---------- Пауза ----------
   function pause({ onResume, onRestart, onMenu }) {
     open();
@@ -175,6 +199,8 @@ G.Screens = (() => {
       ['Счёт', score],
       ['Реликвии', `${G.Relics.collected}/${G.Relics.total}`],
       ['Верных ответов', `${stats.correct}/${stats.questions}`],
+      ['Заданий выполнено', `${G.Quests.done}/${G.Quests.total}`],
+      ['Барьеров взято', stats.hurdles],
       ['Волков побеждено', stats.wolves],
       ['Попаданий в мишени', `${stats.targets} (🎯 ${stats.bullseyes})`],
       ['Время', `${mins}:${String(secs).padStart(2, '0')}`],
@@ -194,5 +220,5 @@ G.Screens = (() => {
     button('Главное меню', onMenu, 'btn alt wide');
   }
 
-  return { menu, quiz, pause, end, close, isOpen, ACHIEVEMENTS };
+  return { menu, quiz, dialog, pause, end, close, isOpen, ACHIEVEMENTS };
 })();

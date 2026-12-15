@@ -18,6 +18,14 @@ html, body {
   user-select: none; -webkit-user-select: none; touch-action: none;
   overscroll-behavior: none;
 }
+#app { position: fixed; left: 0; top: 0; width: 100%; height: 100%; overflow: hidden; transform-origin: 0 0; }
+/* В повёрнутом режиме «вырезы» экрана тоже поворачиваются */
+body.rotated {
+  --safe-l: env(safe-area-inset-top, 0px);
+  --safe-r: env(safe-area-inset-bottom, 0px);
+  --safe-t: env(safe-area-inset-right, 0px);
+  --safe-b: env(safe-area-inset-left, 0px);
+}
 #game canvas { display: block; position: fixed; inset: 0; }
 .hidden { display: none !important; }
 button { font-family: inherit; }
@@ -138,7 +146,7 @@ body.touch #toasts { bottom: auto; top: calc(90px + var(--safe-t)); flex-directi
 #card {
   background: var(--paper); color: var(--ink); max-width: 540px; width: 92%;
   padding: 22px 24px; border-radius: 18px; box-shadow: 0 10px 40px rgba(0,0,0,.45);
-  max-height: 92vh; max-height: 92dvh; overflow: auto; touch-action: pan-y; user-select: text;
+  max-height: 94%; overflow: auto; touch-action: pan-x pan-y; user-select: text;
   animation: cardIn .25s ease-out;
 }
 @keyframes cardIn { from { opacity: 0; transform: scale(.95); } }
@@ -186,22 +194,36 @@ body.touch #toasts { bottom: auto; top: calc(90px + var(--safe-t)); flex-directi
 .ach.got .ic { filter: none; opacity: 1; }
 .ach small { color: #7a6a55; display: block; }
 
-/* ============ Адаптив ============ */
-@media (max-width: 640px), (max-height: 500px) {
-  .hud-left { min-width: 150px; padding: 7px 9px; }
-  #stats { font-size: 12px; }
-  #minimap { width: 96px; height: 96px; }
-  #clock { font-size: 11px; }
-  #card { padding: 16px 16px; }
-  #card h1 { font-size: 26px; }
-  #card h2 { font-size: 19px; }
-  #card .opts button { padding: 10px 12px; font-size: 15px; }
-  body.touch .icon-btn { top: calc(140px + var(--safe-t)); }
+/* ============ Задания и разговор ============ */
+#quests { font-size: 12px; max-width: 220px; margin-top: 4px; }
+#quests div { border-top: 1px solid rgba(255,255,255,.18); padding: 3px 0; }
+#quests .ready { color: #8dffa0; }
+#talkBtn {
+  pointer-events: auto; position: absolute; left: 50%; bottom: calc(16px + var(--safe-b)); transform: translateX(-50%);
+  padding: 12px 20px; border-radius: 24px; border: 2px solid var(--gold); background: rgba(20,30,40,.85);
+  color: #fff; font-size: 16px; font-weight: 700; cursor: pointer; white-space: nowrap;
 }
-@media (max-height: 500px) {
-  #stick { width: 110px; height: 110px; bottom: calc(16px + var(--safe-b)); }
-  #touchBtns { bottom: calc(20px + var(--safe-b)); }
-  .tbtn { width: 60px; height: 60px; }
-  .tbtn.big { width: 78px; height: 78px; }
-  #compass { font-size: 12px; }
-}
+
+/* ============ Маленький экран (телефон) ============ */
+body.compact .hud-left { min-width: 140px; padding: 6px 9px; }
+body.compact .bar { margin-bottom: 4px; }
+body.compact .bar-track { height: 8px; }
+body.compact #stats { font-size: 11px; line-height: 1.45; }
+body.compact #quests { font-size: 10px; max-width: 170px; }
+body.compact #minimap { width: 92px; height: 92px; }
+body.compact #clock { font-size: 11px; }
+body.compact #compass { font-size: 12px; }
+body.compact #stick { width: 112px; height: 112px; bottom: calc(16px + var(--safe-b)); }
+body.compact #touchBtns { bottom: calc(18px + var(--safe-b)); right: calc(16px + var(--safe-r)); gap: 10px; }
+body.compact .tbtn { width: 60px; height: 60px; font-size: 22px; }
+body.compact .tbtn.big { width: 76px; height: 76px; font-size: 30px; }
+body.compact #card { padding: 12px 18px; }
+body.compact #card h1 { font-size: 24px; }
+body.compact #card h2 { font-size: 18px; }
+body.compact #card p { margin-bottom: 8px; line-height: 1.4; font-size: 14px; }
+body.compact #card .opts button { padding: 8px 12px; margin: 5px 0; font-size: 14px; }
+body.compact .btn { padding: 9px 16px; font-size: 14px; }
+body.compact .seg { margin-bottom: 6px; }
+body.compact .seg button { padding: 6px; }
+body.touch.compact .icon-btn { top: calc(132px + var(--safe-t)); }
+body.touch #talkBtn { bottom: calc(18px + var(--safe-b)); }
